@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fish Monitoring System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-top: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-live {
+            background: #10b981;
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .label {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            color: #333;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .table-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            overflow: hidden;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .table-header h2 {
+            color: #667eea;
+            font-size: 1.8em;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            color: #333;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .health-excellent {
+            background: #10b981;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .health-good {
+            background: #3b82f6;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .health-moderate {
+            background: #f59e0b;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .health-poor {
+            background: #ef4444;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .new-row {
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            table {
+                font-size: 0.85em;
+            }
+            
+            th, td {
+                padding: 10px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <span>🐟</span>
+                Fish Monitoring System
+                <span>💧</span>
+            </h1>
+            <p>Real-time Water Quality Analysis with ML Predictions</p>
+            <span class="status-badge status-live">● LIVE</span>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="icon">🌡️</div>
+                <div class="label">Temperature</div>
+                <div class="value" id="latest-temp">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">⚗️</div>
+                <div class="label">pH Level</div>
+                <div class="value" id="latest-ph">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">💧</div>
+                <div class="label">TDS (ppm)</div>
+                <div class="value" id="latest-tds">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">🧂</div>
+                <div class="label">Salinity (ppt)</div>
+                <div class="value" id="latest-salinity">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">🫧</div>
+                <div class="label">DO (mg/L)</div>
+                <div class="value" id="latest-do">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">❤️</div>
+                <div class="label">Health Status</div>
+                <div class="value" id="latest-health" style="font-size: 1.3em;">--</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-header">
+                <h2>📊 Live Monitoring Data</h2>
+                <span id="record-count">0 Records</span>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Temp (°C)</th>
+                            <th>pH</th>
+                            <th>TDS (ppm)</th>
+                            <th>Salinity (ppt)</th>
+                            <th>DO (mg/L)</th>
+                            <th>Health</th>
+                            <th>Suitable Species</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-table">
+                        <tr>
+                            <td colspan="8" class="loading">⏳ Waiting for sensor data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let previousDataLength = 0;
+
+        function getHealthClass(health) {
+            const h = health.toLowerCase();
+            if (h.includes('excellent')) return 'health-excellent';
+            if (h.includes('good')) return 'health-good';
+            if (h.includes('moderate')) return 'health-moderate';
+            return 'health-poor';
+        }
+
+        async function fetchData() {
+            try {
+                const response = await fetch('http://localhost:5000/api/data');
+                const data = await response.json();
+
+                if (data.length > 0) {
+                    // Update latest stats
+                    const latest = data[0];
+                    document.getElementById('latest-temp').textContent = latest.temp + '°C';
+                    document.getElementById('latest-ph').textContent = latest.ph;
+                    document.getElementById('latest-tds').textContent = latest.tds;
+                    document.getElementById('latest-salinity').textContent = latest.salinity;
+                    document.getElementById('latest-do').textContent = latest.do;
+                    document.getElementById('latest-health').textContent = latest.health;
+
+                    // Update table
+                    const tbody = document.getElementById('data-table');
+                    
+                    // Check if we have new data
+                    if (data.length > previousDataLength) {
+                        // Clear loading message on first load
+                        if (previousDataLength === 0) {
+                            tbody.innerHTML = '';
+                        }
+                        
+                        // Add new rows at the top
+                        const newRowsCount = data.length - previousDataLength;
+                        for (let i = newRowsCount - 1; i >= 0; i--) {
+                            const item = data[i];
+                            const row = tbody.insertRow(0);
+                            row.className = 'new-row';
+                            
+                            row.innerHTML = `
+                                <td>${item.timestamp}</td>
+                                <td>${item.temp}</td>
+                                <td>${item.ph}</td>
+                                <td>${item.tds}</td>
+                                <td>${item.salinity}</td>
+                                <td>${item.do}</td>
+                                <td><span class="${getHealthClass(item.health)}">${item.health}</span></td>
+                                <td>${item.species}</td>
+                            `;
+                        }
+                        previousDataLength = data.length;
+                    }
+
+                    // Update record count
+                    document.getElementById('record-count').textContent = `${data.length} Records`;
+                }
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        // Fetch data every 2 seconds
+        fetchData();
+        setInterval(fetchData, 2000);
+    </script>
+</body>
+</html>
